@@ -513,6 +513,9 @@ BOOLEAN Dll_UseChromeSecurePreferencesHack = FALSE;
 
 
 #include <winioctl.h>
+static BOOLEAN File_DirectMode = FALSE;
+ULONG __stdcall SbieDll_XingbaoDirectFileMode(void) { return 1; }
+
 #include "file_link.c"
 #include "file_pipe.c"
 #include "file_del.c"
@@ -522,6 +525,7 @@ BOOLEAN Dll_UseChromeSecurePreferencesHack = FALSE;
 #include "file_misc.c"
 #include "file_copy.c"
 #include "file_init.c"
+#include "file_direct.c"
 
 
 //---------------------------------------------------------------------------
@@ -3231,6 +3235,11 @@ _FX NTSTATUS File_NtCreateFileImpl(
     void *EaBuffer,
     ULONG EaLength)
 {
+    if (File_DirectMode)
+        return File_DirectCreate(FileHandle, DesiredAccess, ObjectAttributes,
+            IoStatusBlock, AllocationSize, FileAttributes, ShareAccess,
+            CreateDisposition, CreateOptions, EaBuffer, EaLength);
+
     ULONG LastError;
     THREAD_DATA *TlsData = Dll_GetTlsData(&LastError);
 
@@ -7364,6 +7373,8 @@ _FX WCHAR *File_GetFinalPathNameByHandleW_3(
 
 _FX ULONG File_NtQueryObjectName(UNICODE_STRING *ObjectName, ULONG MaxLen)
 {
+    if (File_DirectMode) return 0;
+
     //
     // adjust the path returned by NtQueryObject(ObjectNameInformation)
     // to not include a sandbox prefix
@@ -7416,6 +7427,12 @@ _FX NTSTATUS File_NtSetInformationFile(
     ULONG Length,
     FILE_INFORMATION_CLASS FileInformationClass)
 {
+    // Proxy pipe handles are synthetic and must still reach their IPC handler.
+    if (File_DirectMode &&
+            ((ULONG_PTR)FileHandle & PROXY_PIPE_MASK) != PROXY_PIPE_MASK)
+        return __sys_NtSetInformationFile(FileHandle, IoStatusBlock,
+            FileInformation, Length, FileInformationClass);
+
     ULONG LastError = GetLastError();
 
     NTSTATUS status;
@@ -9026,6 +9043,8 @@ _FX BOOLEAN SbieDll_TranslateNtToDosPath(WCHAR *path)
 
 _FX WCHAR *File_GetTruePathForBoxedPath(const WCHAR *Path, BOOLEAN IsDosPath)
 {
+    if (File_DirectMode) return NULL;
+
     WCHAR *NtPath;
     WCHAR *TruePathResult = NULL;
 

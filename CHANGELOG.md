@@ -5,6 +5,10 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 
 
 
+## Fork changes
+
+- Added opt-in direct file access for sandboxed programs. See [Direct file access in this fork](./README.md#direct-file-access-in-this-fork).
+
 ## [1.19.2 / 5.74.2] - 2026-12-??
 
 ### Fixed

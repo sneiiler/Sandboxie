@@ -122,3 +122,4 @@ SbieDll_StartCOM=_SbieDll_StartCOM@4
 SbieDll_StartSbieSvc=_SbieDll_StartSbieSvc@4
 
 SbieDll_TranslateNtToDosPath=_SbieDll_TranslateNtToDosPath@4
+SbieDll_XingbaoDirectFileMode=_SbieDll_XingbaoDirectFileMode@0 @215

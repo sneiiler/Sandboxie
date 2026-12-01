@@ -4,6 +4,21 @@
 <a href='./README.md'>EN</a> | 中文 | <a href='./README_ja.md'>日本語</a>
 </p>
 
+## 本分支的文件直通模式
+
+Sandboxie 默认把文件改动写入沙箱副本。为某个沙箱设置 `NoFileVirtualization=y` 后，程序直接读写真实文件。`OpenFilePath` 指定可写的工作目录，程序可以在 Windows 权限允许的范围内新建、修改、重命名和删除文件。程序向授权范围外的普通宿主目录写入时会收到拒绝，读取仍受原有规则约束。
+
+```ini
+[DirectFiles]
+Enabled=y
+NoFileVirtualization=y
+OpenFilePath=*,C:\DirectWorkspace\
+```
+
+例如，程序保存 `C:\DirectWorkspace\notes.txt` 后，宿主机上立即可见。清空沙箱后改动仍然保留。在这个目录里删除文件，也没有可供沙箱恢复的副本。
+
+文件直通依赖 Sandboxie 驱动的文件过滤和安全隔离。注册表继续使用原有隔离机制。网络访问仍由单独的网络策略控制，开放工作目录不会授予联网权限。
+
 [![Plus license](https://img.shields.io/badge/Plus%20license-Custom%20-blue.svg)](./LICENSE.Plus) [![Classic license](https://img.shields.io/github/license/Sandboxie-Plus/Sandboxie?label=Classic%20license&color=blue)](./LICENSE.Classic) [![GitHub Release](https://img.shields.io/github/release/sandboxie-plus/Sandboxie.svg)](https://github.com/sandboxie-plus/Sandboxie/releases/latest) [![GitHub Pre-Release](https://img.shields.io/github/release/sandboxie-plus/Sandboxie/all.svg?label=pre-release)](https://github.com/sandboxie-plus/Sandboxie/releases) [![GitHub Build Status](https://github.com/sandboxie-plus/Sandboxie/actions/workflows/main.yml/badge.svg)](https://github.com/sandboxie-plus/Sandboxie/actions) [![GitHub Codespell Status](https://github.com/sandboxie-plus/Sandboxie/actions/workflows/codespell.yml/badge.svg)](https://github.com/sandboxie-plus/Sandboxie/actions/workflows/codespell.yml) [![WinGet Build Status](https://github.com/sandboxie-plus/Sandboxie/actions/workflows/winget.yml/badge.svg)](https://github.com/sandboxie-plus/Sandboxie/actions/workflows/winget.yml) [![Gurubase](https://img.shields.io/badge/Gurubase-Ask%20Sandboxie%20Guru-006BFF)](https://gurubase.io/g/sandboxie)
 
 [![Roadmap](https://img.shields.io/badge/Roadmap-Link%20-blue?style=for-the-badge)](https://www.wilderssecurity.com/threads/updated-sandboxie-plus-roadmap.456886/) [![Join our Discord Server](https://img.shields.io/badge/Join-Our%20Discord%20Server%20for%20bugs,%20feedback%20and%20more!-blue?style=for-the-badge&logo=discord)](https://discord.gg/S4tFu6Enne)

@@ -59,6 +59,9 @@
     <ClCompile Include="file_dir.c">
       <Filter>file</Filter>
     </ClCompile>
+    <ClCompile Include="file_direct.c">
+      <Filter>file</Filter>
+    </ClCompile>
     <ClCompile Include="file_init.c">
       <Filter>file</Filter>
     </ClCompile>

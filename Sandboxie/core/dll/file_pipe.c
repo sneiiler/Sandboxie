@@ -1223,7 +1223,7 @@ _FX NTSTATUS File_NtFsControlFile(
     handle = File_GetProxyPipe(FileHandle, NULL);
     if (! handle) {
 
-        if (IoControlCode == FSCTL_SET_REPARSE_POINT) {
+        if (!File_DirectMode && IoControlCode == FSCTL_SET_REPARSE_POINT) {
 
             status = File_SetReparsePoint(
                                 FileHandle, InputBuffer, InputBufferLength);

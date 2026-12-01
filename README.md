@@ -4,6 +4,21 @@
 EN | <a href='./README_zh_CN.md'>中文</a> | <a href='./README_ja.md'>日本語</a>
 </p>
 
+## Direct file access in this fork
+
+By default, Sandboxie redirects file changes into a private copy. Set `NoFileVirtualization=y` for a sandbox to edit host files in place. Use `OpenFilePath` to grant write access to a working directory. Its files can be created, changed, renamed and deleted subject to Windows permissions. Writes to ordinary host directories outside the allowed paths are denied. Existing read restrictions still apply.
+
+```ini
+[DirectFiles]
+Enabled=y
+NoFileVirtualization=y
+OpenFilePath=*,C:\DirectWorkspace\
+```
+
+With this configuration, a program can save `C:\DirectWorkspace\notes.txt` directly. Clearing the sandbox leaves those edits in place. There is no sandbox copy from which to recover a file deleted in this directory.
+
+Direct file access requires Sandboxie's kernel file filtering and security isolation. Registry virtualization and network access rules are configured independently. Opening a workspace grants no network access.
+
 [![Plus license](https://img.shields.io/badge/Plus%20license-Custom%20-blue.svg)](./LICENSE.Plus) [![Classic license](https://img.shields.io/github/license/Sandboxie-Plus/Sandboxie?label=Classic%20license&color=blue)](./LICENSE.Classic) [![GitHub Release](https://img.shields.io/github/release/sandboxie-plus/Sandboxie.svg)](https://github.com/sandboxie-plus/Sandboxie/releases/latest) [![GitHub Pre-Release](https://img.shields.io/github/release/sandboxie-plus/Sandboxie/all.svg?label=pre-release)](https://github.com/sandboxie-plus/Sandboxie/releases) [![GitHub Build Status](https://github.com/sandboxie-plus/Sandboxie/actions/workflows/main.yml/badge.svg)](https://github.com/sandboxie-plus/Sandboxie/actions) [![GitHub Codespell Status](https://github.com/sandboxie-plus/Sandboxie/actions/workflows/codespell.yml/badge.svg)](https://github.com/sandboxie-plus/Sandboxie/actions/workflows/codespell.yml) [![WinGet Build Status](https://github.com/sandboxie-plus/Sandboxie/actions/workflows/winget.yml/badge.svg)](https://github.com/sandboxie-plus/Sandboxie/actions/workflows/winget.yml) [![Gurubase](https://img.shields.io/badge/Gurubase-Ask%20Sandboxie%20Guru-006BFF)](https://gurubase.io/g/sandboxie)
 
 [![Roadmap](https://img.shields.io/badge/Roadmap-Link%20-blue?style=for-the-badge)](https://www.wilderssecurity.com/threads/updated-sandboxie-plus-roadmap.456886/) [![Join our Discord Server](https://img.shields.io/badge/Join-Our%20Discord%20Server%20for%20bugs,%20feedback%20and%20more!-blue?style=for-the-badge&logo=discord)](https://discord.gg/S4tFu6Enne)

@@ -133,6 +133,13 @@ _FX BOOLEAN File_Init(void)
     void *GetTempPathW;
     void *NtQueryDirectoryFileEx = NULL;
     void *NtQueryInformationByName = NULL;
+
+    File_DirectMode = SbieApi_QueryConfBool(NULL, L"NoFileVirtualization", FALSE);
+    if (File_DirectMode && (Dll_CompartmentMode || (Dll_ProcessFlags & SBIE_FLAG_APP_COMPARTMENT) ||
+            SbieApi_QueryConfBool(NULL, L"DisableFileFilter", FALSE))) {
+        SbieApi_Log(2205, L"NoFileVirtualization requires file isolation");
+        return FALSE;
+    }
     InitializeCriticalSection(&File_CurDir_CritSec);
 
     InitializeCriticalSection(&File_DirHandles_CritSec);
@@ -150,7 +157,7 @@ _FX BOOLEAN File_Init(void)
     if (! File_InitDrives(0xFFFFFFFF))
         return FALSE;
 
-    File_Delete_v2 = SbieApi_QueryConfBool(NULL, L"UseFileDeleteV2", FALSE);
+    File_Delete_v2 = !File_DirectMode && SbieApi_QueryConfBool(NULL, L"UseFileDeleteV2", FALSE);
     if (File_Delete_v2)
         File_InitDelete_v2();
 
@@ -172,7 +179,7 @@ _FX BOOLEAN File_Init(void)
         void *GetFinalPathNameByHandleW =
             GetProcAddress(Dll_KernelBase ? Dll_KernelBase : Dll_Kernel32,
                 "GetFinalPathNameByHandleW");
-        if (GetFinalPathNameByHandleW) {
+        if (GetFinalPathNameByHandleW && !File_DirectMode) {
             SBIEDLL_HOOK(File_,GetFinalPathNameByHandleW);
         }
     }
@@ -210,11 +217,11 @@ _FX BOOLEAN File_Init(void)
     if(Dll_BoxFileDosPath)
         Dll_BoxFileDosPathLen = wcslen(Dll_BoxFileDosPath);
 
-	File_InitSnapshots();
-
-    File_InitRecoverFolders();
-
-    File_InitFileMigration();
+    if (!File_DirectMode) {
+        File_InitSnapshots();
+        File_InitRecoverFolders();
+        File_InitFileMigration();
+    }
 
     //
     // intercept NTDLL entry points
@@ -222,24 +229,45 @@ _FX BOOLEAN File_Init(void)
     NtQueryDirectoryFileEx = GetProcAddress(Dll_Ntdll, "NtQueryDirectoryFileEx");
     if (NtQueryDirectoryFileEx) {
 
-        SBIEDLL_HOOK(File_, NtQueryDirectoryFileEx);
+        if (File_DirectMode)
+            __sys_NtQueryDirectoryFileEx = (P_NtQueryDirectoryFileEx)NtQueryDirectoryFileEx;
+        else
+            SBIEDLL_HOOK(File_,NtQueryDirectoryFileEx);
     }
 
     SBIEDLL_HOOK(File_,NtCreateFile);
     SBIEDLL_HOOK(File_,NtOpenFile);
-    SBIEDLL_HOOK(File_,NtQueryAttributesFile);
-    SBIEDLL_HOOK(File_,NtQueryFullAttributesFile);
+    if (File_DirectMode)
+        __sys_NtQueryAttributesFile = (P_NtQueryAttributesFile)GetProcAddress(Dll_Ntdll, "NtQueryAttributesFile");
+    else
+        SBIEDLL_HOOK(File_,NtQueryAttributesFile);
+    if (File_DirectMode)
+        __sys_NtQueryFullAttributesFile = (P_NtQueryFullAttributesFile)GetProcAddress(Dll_Ntdll, "NtQueryFullAttributesFile");
+    else
+        SBIEDLL_HOOK(File_,NtQueryFullAttributesFile);
 
     NtQueryInformationByName = GetProcAddress(Dll_Ntdll, "NtQueryInformationByName");
     if (NtQueryInformationByName) {
 
-        SBIEDLL_HOOK(File_, NtQueryInformationByName);
+        if (File_DirectMode)
+            __sys_NtQueryInformationByName = (P_NtQueryInformationByName)NtQueryInformationByName;
+        else
+            SBIEDLL_HOOK(File_,NtQueryInformationByName);
     }
 
-    SBIEDLL_HOOK(File_,NtQueryInformationFile);
-    SBIEDLL_HOOK(File_,NtQueryDirectoryFile);
+    if (File_DirectMode)
+        __sys_NtQueryInformationFile = (P_NtQueryInformationFile)GetProcAddress(Dll_Ntdll, "NtQueryInformationFile");
+    else
+        SBIEDLL_HOOK(File_,NtQueryInformationFile);
+    if (File_DirectMode)
+        __sys_NtQueryDirectoryFile = (P_NtQueryDirectoryFile)GetProcAddress(Dll_Ntdll, "NtQueryDirectoryFile");
+    else
+        SBIEDLL_HOOK(File_,NtQueryDirectoryFile);
     SBIEDLL_HOOK(File_,NtSetInformationFile);
-    SBIEDLL_HOOK(File_,NtDeleteFile);
+    if (File_DirectMode)
+        __sys_NtDeleteFile = (P_NtDeleteFile)GetProcAddress(Dll_Ntdll, "NtDeleteFile");
+    else
+        SBIEDLL_HOOK(File_,NtDeleteFile);
     SBIEDLL_HOOK(File_,NtClose);
     SBIEDLL_HOOK(File_,NtCreateNamedPipeFile);
     SBIEDLL_HOOK(File_,NtCreateMailslotFile);
@@ -255,22 +283,39 @@ _FX BOOLEAN File_Init(void)
     RtlGetFullPathName_UEx =
         GetProcAddress(Dll_Ntdll, "RtlGetFullPathName_UEx");
     if (RtlGetFullPathName_UEx) {
-        SBIEDLL_HOOK(File_,RtlGetFullPathName_UEx);
+        if (File_DirectMode)
+            __sys_RtlGetFullPathName_UEx = (P_RtlGetFullPathName_UEx)RtlGetFullPathName_UEx;
+        else
+            SBIEDLL_HOOK(File_,RtlGetFullPathName_UEx);
     } else {
-        SBIEDLL_HOOK(File_,RtlGetFullPathName_U);
+        if (File_DirectMode)
+            __sys_RtlGetFullPathName_U = (P_RtlGetFullPathName_U)GetProcAddress(Dll_Ntdll, "RtlGetFullPathName_U");
+        else
+            SBIEDLL_HOOK(File_,RtlGetFullPathName_U);
     }
 
-    SBIEDLL_HOOK(File_,RtlGetCurrentDirectory_U);
-    SBIEDLL_HOOK(File_,RtlSetCurrentDirectory_U);
+    if (File_DirectMode)
+        __sys_RtlGetCurrentDirectory_U = (P_RtlGetCurrentDirectory_U)GetProcAddress(Dll_Ntdll, "RtlGetCurrentDirectory_U");
+    else
+        SBIEDLL_HOOK(File_,RtlGetCurrentDirectory_U);
+    if (File_DirectMode)
+        __sys_RtlSetCurrentDirectory_U = (P_RtlSetCurrentDirectory_U)GetProcAddress(Dll_Ntdll, "RtlSetCurrentDirectory_U");
+    else
+        SBIEDLL_HOOK(File_,RtlSetCurrentDirectory_U);
 
-    SBIEDLL_HOOK(File_,NtQueryVolumeInformationFile);
+    if (File_DirectMode)
+        __sys_NtQueryVolumeInformationFile = (P_NtQueryVolumeInformationFile)GetProcAddress(Dll_Ntdll, "NtQueryVolumeInformationFile");
+    else
+        SBIEDLL_HOOK(File_,NtQueryVolumeInformationFile);
 
     //
     // intercept KERNEL32 entry points
     //
 
-    SBIEDLL_HOOK(File_,MoveFileWithProgressW);
-    SBIEDLL_HOOK(File_,ReplaceFileW);
+    if (!File_DirectMode) {
+        SBIEDLL_HOOK(File_,MoveFileWithProgressW);
+        SBIEDLL_HOOK(File_,ReplaceFileW);
+    }
 
     if (1) {
 
@@ -282,7 +327,7 @@ _FX BOOLEAN File_Init(void)
         }
     }
 
-    if (Dll_OsBuild >= 8400 && Dll_IsSystemSid) {
+    if (!File_DirectMode && Dll_OsBuild >= 8400 && Dll_IsSystemSid) {
         // see File_GetTempPathW in file file_misc.c
         GetTempPathW = GetProcAddress(Dll_KernelBase, "GetTempPathW");
         if (GetTempPathW) {
